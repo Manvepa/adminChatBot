@@ -1,0 +1,54 @@
+
+/*
+|--------------------------------------------------------------------------
+| Estilos globales de la aplicación
+|--------------------------------------------------------------------------
+| Define el comportamiento base del documento y garantiza que
+| el fondo se adapte al tema claro u oscuro.
+*/
+
+/* Modelo de dimensiones consistente. */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Documento principal. */
+html {
+    min-height: 100%;
+    background-color: var(--bg-primary);
+    color-scheme: light;
+}
+
+/* Cuerpo de la aplicación. */
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+
+    font-family: var(--font-family);
+}
+
+/* Adaptar el navegador al tema oscuro. */
+[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* Evitar que los elementos multimedia desborden su contenedor. */
+img,
+svg {
+    max-width: 100%;
+}
+
+/* Heredar la tipografía en los controles. */
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
