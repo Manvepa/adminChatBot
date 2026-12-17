@@ -6,8 +6,9 @@ declare(strict_types=1);
 |--------------------------------------------------------------------------
 | Punto de entrada de la aplicación
 |--------------------------------------------------------------------------
-| Controla el inicio de sesión y decide qué vista mostrar.
-| La autenticación y los tokens son administrados por AuthService.
+| Controla la autenticación, la navegación y la carga de vistas.
+| AuthService administra la sesión y la comunicación de autenticación
+| con FastAPI.
 */
 
 require_once __DIR__ . '/../src/Services/ApiClient.php';
@@ -15,12 +16,13 @@ require_once __DIR__ . '/../src/Services/AuthService.php';
 
 $errorMessage = '';
 $user = null;
+$pageContent = '';
+$currentPage = 'dashboard';
 
 /*
 |--------------------------------------------------------------------------
-| Inicializar y comprobar la sesión
+| Inicializar sesión
 |--------------------------------------------------------------------------
-| AuthService administra el inicio de sesión PHP y sus cookies.
 */
 
 $isAuthenticated = AuthService::isAuthenticated();
@@ -29,8 +31,7 @@ $isAuthenticated = AuthService::isAuthenticated();
 |--------------------------------------------------------------------------
 | Protección CSRF
 |--------------------------------------------------------------------------
-| El token permanece en la sesión del servidor y se valida
-| antes de procesar el formulario.
+| El token se conserva en la sesión PHP del servidor.
 */
 
 if (!isset($_SESSION['csrf_token'])) {
@@ -41,8 +42,9 @@ $csrfToken = $_SESSION['csrf_token'];
 
 /*
 |--------------------------------------------------------------------------
-| Procesar el formulario de inicio de sesión
+| Procesar solicitudes POST
 |--------------------------------------------------------------------------
+| Se valida el token CSRF antes de procesar cualquier formulario.
 */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -53,35 +55,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         !is_string($submittedToken) ||
         !hash_equals($csrfToken, $submittedToken)
     ) {
-
         http_response_code(403);
+
         $errorMessage = 'La solicitud no pudo ser validada. Recarga la página e inténtalo nuevamente.';
 
-    }
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    } else {
 
-        $submittedToken = $_POST['csrf_token'] ?? '';
+        $action = $_POST['action'] ?? '';
 
-        if (
-            !is_string($submittedToken) ||
-            !hash_equals($csrfToken, $submittedToken)
-        ) {
+        /*
+         * Cerrar sesión.
+         */
+        if ($action === 'logout') {
 
-            http_response_code(403);
-            $errorMessage = 'La solicitud no pudo ser validada. Recarga la página e inténtalo nuevamente.';
-
-        } elseif (($_POST['action'] ?? '') === 'logout') {
-
-            /*
-             * Cerrar sesión:
-             * AuthService revoca los tokens y destruye la sesión local.
-             */
             AuthService::logout();
 
             header('Location: index.php');
             exit;
 
-        } elseif (($_POST['action'] ?? '') === 'login') {
+        /*
+         * Iniciar sesión.
+         */
+        } elseif ($action === 'login') {
 
             $username = $_POST['username'] ?? '';
             $password = $_POST['password'] ?? '';
@@ -110,43 +105,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errorMessage = 'La solicitud no es válida.';
 
         }
-    } elseif (($_POST['action'] ?? '') === 'login') {
-
-        $username = $_POST['username'] ?? '';
-        $password = $_POST['password'] ?? '';
-
-        if (!is_string($username) || !is_string($password)) {
-
-            $errorMessage = 'Las credenciales proporcionadas no son válidas.';
-
-        } else {
-
-            $result = AuthService::login($username, $password);
-
-            if ($result['success']) {
-
-                // Evitar reenviar el formulario al actualizar la página.
-                header('Location: index.php');
-                exit;
-
-            }
-
-            $errorMessage = 'No fue posible iniciar sesión. Verifica tus credenciales e inténtalo nuevamente.';
-        }
-
-    } else {
-
-        http_response_code(400);
-        $errorMessage = 'La solicitud no es válida.';
-
     }
 }
 
 /*
 |--------------------------------------------------------------------------
-| Comprobar el usuario autenticado
+| Comprobar usuario autenticado
 |--------------------------------------------------------------------------
-| Se consulta /auth/me para obtener la identidad y el rol actuales.
+| Se consulta /auth/me para verificar la sesión y obtener el usuario
+| y su rol actual desde FastAPI.
 */
 
 if (AuthService::isAuthenticated()) {
@@ -160,163 +127,213 @@ if (AuthService::isAuthenticated()) {
     } else {
 
         AuthService::logout();
+
         header('Location: index.php');
         exit;
 
     }
-
 }
 
 /*
 |--------------------------------------------------------------------------
-| Determinar la vista
+| Determinar estado de autenticación
 |--------------------------------------------------------------------------
 */
 
 $isAuthenticated = $user !== null;
 
-?>
-<!DOCTYPE html>
-<html lang="es" data-theme="light">
+/*
+|--------------------------------------------------------------------------
+| Mostrar vista de inicio de sesión
+|--------------------------------------------------------------------------
+*/
 
-<head>
+if (!$isAuthenticated) {
 
-    <meta charset="UTF-8">
+    ?>
+    <!DOCTYPE html>
+    <html lang="es" data-theme="light">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <head>
 
-    <meta name="theme-color" content="#F4F4F2">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>
-        <?= $isAuthenticated
-            ? 'Panel Administrativo | Chatbot IA'
-            : 'Iniciar sesión | Chatbot IA' ?>
-    </title>
+        <meta name="theme-color" content="#F4F4F2">
 
-    <!-- Aplicar el tema antes de cargar los estilos. -->
-    <script>
-        (() => {
-            try {
-                const savedTheme = localStorage.getItem('adminChatBot_theme');
+        <title>Iniciar sesión | Chatbot IA</title>
 
-                const systemDark = window.matchMedia(
-                    '(prefers-color-scheme: dark)'
-                ).matches;
+        <!-- Aplicar tema antes de cargar los estilos. -->
+        <script>
+            (() => {
+                try {
+                    const savedTheme = localStorage.getItem('adminChatBot_theme');
 
-                const theme = savedTheme === 'light' || savedTheme === 'dark'
-                    ? savedTheme
-                    : (systemDark ? 'dark' : 'light');
+                    const systemDark = window.matchMedia(
+                        '(prefers-color-scheme: dark)'
+                    ).matches;
 
-                document.documentElement.setAttribute('data-theme', theme);
-                document.documentElement.style.colorScheme = theme;
+                    const theme =
+                        savedTheme === 'light' || savedTheme === 'dark'
+                            ? savedTheme
+                            : (systemDark ? 'dark' : 'light');
 
-            } catch (error) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
+                    document.documentElement.setAttribute('data-theme', theme);
+                    document.documentElement.style.colorScheme = theme;
 
-    <!-- Estilos de la aplicación. -->
-    <link rel="stylesheet" href="../assets/css/variables.css">
-    <link rel="stylesheet" href="../assets/css/global.css">
-    <link rel="stylesheet" href="../assets/css/components.css">
+                } catch (error) {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            })();
+        </script>
 
-</head>
+        <link rel="stylesheet" href="../assets/css/variables.css">
+        <link rel="stylesheet" href="../assets/css/global.css">
+        <link rel="stylesheet" href="../assets/css/components.css">
 
-<body>
+    </head>
 
-    <?php if (!$isAuthenticated): ?>
+    <body>
 
         <?php require __DIR__ . '/../src/Views/login.php'; ?>
 
-    <?php else: ?>
+        <script src="../assets/js/theme.js" defer></script>
 
-        <!-- Vista temporal para comprobar la autenticación. -->
+    </body>
+    </html>
+    <?php
 
-        <main class="container" style="padding-top: 2rem;">
+    exit;
+}
 
-            <header class="flex-between flex-wrap gap-3">
+/*
+|--------------------------------------------------------------------------
+| Navegación y permisos
+|--------------------------------------------------------------------------
+| Solo se permiten las páginas definidas en esta lista.
+| La autorización se comprueba en el servidor, no solamente
+| ocultando enlaces en el menú.
+*/
 
-                <div>
-                    <h1>Panel Administrativo</h1>
+$allowedPages = [
+    'dashboard',
+    'documents',
+    'users',
+    'administration',
+];
 
-                    <p>Chatbot con Inteligencia Artificial</p>
-                </div>
+$requestedPage = $_GET['page'] ?? 'dashboard';
 
-                <div class="flex flex-wrap gap-2">
+if (!is_string($requestedPage) || !in_array($requestedPage, $allowedPages, true)) {
 
-                    <button type="button" class="btn btn-secondary" data-theme-toggle aria-label="Cambiar tema"
-                        aria-pressed="false">
-                        <span data-theme-icon aria-hidden="true">☾</span>
-                        Cambiar tema
-                    </button>
+    http_response_code(404);
+    $currentPage = 'dashboard';
 
-                    <form action="index.php" method="POST">
+    $pageContent = '
+        <section class="card">
+            <div class="card-body">
+                <h2>Página no encontrada</h2>
+                <p>La página solicitada no existe.</p>
+            </div>
+        </section>
+    ';
 
-                        <input type="hidden" name="action" value="logout">
+} else {
 
-                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(
-                            $csrfToken,
-                            ENT_QUOTES,
-                            'UTF-8'
-                        ) ?>">
+    $currentPage = $requestedPage;
+}
 
-                        <button type="submit" class="btn btn-secondary">
-                            Cerrar sesión
-                        </button>
+/*
+|--------------------------------------------------------------------------
+| Validar permisos del usuario
+|--------------------------------------------------------------------------
+| Los módulos Usuarios y Administración son exclusivos del rol admin.
+*/
 
-                    </form>
+$isAdmin = ($user['role'] ?? '') === 'admin';
 
-                </div>
+if (
+    in_array($currentPage, ['users', 'administration'], true) &&
+    !$isAdmin
+) {
 
-            </header>
+    http_response_code(403);
 
-            <hr class="divider">
+    $pageContent = '
+        <section class="card">
+            <div class="card-body">
+                <h2>Acceso denegado</h2>
+                <p>No tienes permisos para acceder a este módulo.</p>
+            </div>
+        </section>
+    ';
 
+} else {
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cargar contenido de la página
+    |--------------------------------------------------------------------------
+    | El Dashboard ya está implementado.
+    | Los demás módulos se incorporarán en sus respectivas etapas.
+    */
+
+    $pageFiles = [
+        'dashboard' => __DIR__ . '/../src/Views/Pages/dashboard.php',
+    ];
+
+    if (isset($pageFiles[$currentPage])) {
+
+        ob_start();
+
+        require $pageFiles[$currentPage];
+
+        $pageContent = ob_get_clean();
+
+    } elseif ($currentPage === 'documents') {
+
+        $pageContent = '
             <section class="card">
-
                 <div class="card-body">
-
-                    <h2>Sesión iniciada correctamente</h2>
-
-                    <p>
-                        Bienvenido,
-                        <strong>
-                            <?= htmlspecialchars(
-                                $user['username'],
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </strong>.
-                    </p>
-
-                    <p>
-                        Rol:
-                        <span class="badge badge-success">
-                            <?= htmlspecialchars(
-                                $user['role'],
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </span>
-                    </p>
-
-                    <p>
-                        La autenticación con FastAPI se encuentra funcionando.
-                    </p>
-
+                    <h2>Gestión de documentos</h2>
+                    <p>Este módulo se encuentra en desarrollo.</p>
                 </div>
-
             </section>
+        ';
 
-        </main>
+    } elseif ($currentPage === 'users') {
 
+        $pageContent = '
+            <section class="card">
+                <div class="card-body">
+                    <h2>Gestión de usuarios</h2>
+                    <p>Este módulo se encuentra en desarrollo.</p>
+                </div>
+            </section>
+        ';
 
-    <?php endif; ?>
+    } elseif ($currentPage === 'administration') {
 
-    <!-- Gestor de temas. -->
-    <script src="../assets/js/theme.js" defer></script>
+        $pageContent = '
+            <section class="card">
+                <div class="card-body">
+                    <h2>Administración</h2>
+                    <p>Este módulo se encuentra en desarrollo.</p>
+                </div>
+            </section>
+        ';
+    }
+}
 
-</body>
+/*
+|--------------------------------------------------------------------------
+| Cargar Layout general
+|--------------------------------------------------------------------------
+| El Layout recibe:
+| - $user: información del usuario autenticado.
+| - $currentPage: módulo que se está mostrando.
+| - $csrfToken: token para formularios protegidos.
+| - $pageContent: contenido HTML de la página seleccionada.
+*/
 
-</html>
+require __DIR__ . '/../src/Views/Layouts/dashboard.php';

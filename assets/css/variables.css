@@ -1,3 +1,4 @@
+
 /* =========================================================
    SISTEMA DE DISEÑO - PANEL ADMINISTRATIVO CHATBOT
    ========================================================= */
@@ -79,6 +80,13 @@
     --status-info-bg: #E6F0FA;
     --status-info-text: #28649A;
 
+    /* Sidebar */
+    --sidebar-bg: #3D3D3B;
+    --sidebar-text: #FFFFFF;
+    --sidebar-text-muted: #C5C5C0;
+    --sidebar-border: rgba(255, 255, 255, 0.12);
+    --sidebar-hover: rgba(255, 255, 255, 0.10);
+
     /* Sombras */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -138,6 +146,13 @@
 
     --status-info-bg: #23394D;
     --status-info-text: #9BC8EF;
+
+    /* Sidebar */
+    --sidebar-bg: #202120;
+    --sidebar-text: #FFFFFF;
+    --sidebar-text-muted: #B5B5B0;
+    --sidebar-border: rgba(255, 255, 255, 0.10);
+    --sidebar-hover: rgba(255, 255, 255, 0.08);
 
     /* Sombras */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.20);
