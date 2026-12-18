@@ -8,6 +8,7 @@ use App\Controllers\DashboardController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\CsrfMiddleware;
+use App\Controllers\DocumentController;
 
 /*
 |--------------------------------------------------------------------------
@@ -28,6 +29,7 @@ $router = new Router();
 // Instanciar los controladores disponibles.
 $authController = new AuthController();
 $dashboardController = new DashboardController();
+$documentController = new DocumentController();
 
 // Instanciar los middleware de seguridad.
 $authMiddleware = new AuthMiddleware();
@@ -108,8 +110,8 @@ $router->get('/', function () use ($dashboardController): void {
 */
 
 // Listar documentos.
-$router->get('/documents', function (): void {
-    // Pendiente: DocumentController::index()
+$router->get('/documents', function () use ($documentController): void {
+    $documentController->index();
 }, [$requireAuth]);
 
 // Subir un documento.
