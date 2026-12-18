@@ -9,10 +9,21 @@ declare(strict_types=1);
 | Muestra las opciones de navegación según el rol autenticado.
 */
 
+// Obtener el rol y la página actual.
 $role = $user['role'] ?? '';
 $currentPage = $currentPage ?? 'dashboard';
 
 $isAdmin = $role === 'admin';
+
+// Obtener la ruta base de la aplicación.
+$basePath = rtrim((string) config('app.base_path', ''), '/');
+
+// Construir las URL de navegación.
+$dashboardUrl = htmlspecialchars($basePath . '/', ENT_QUOTES, 'UTF-8');
+$documentsUrl = htmlspecialchars($basePath . '/documents', ENT_QUOTES, 'UTF-8');
+$usersUrl = htmlspecialchars($basePath . '/users', ENT_QUOTES, 'UTF-8');
+$administrationUrl = htmlspecialchars($basePath . '/administration', ENT_QUOTES, 'UTF-8');
+$logoutUrl = htmlspecialchars($basePath . '/logout', ENT_QUOTES, 'UTF-8');
 
 /*
 |--------------------------------------------------------------------------
@@ -48,7 +59,7 @@ $isActive = static function (string $page) use ($currentPage): string {
         </span>
 
         <a
-            href="index.php?page=dashboard"
+            href="<?= $dashboardUrl ?>"
             class="sidebar-link <?= $isActive('dashboard') ?>"
             <?= $currentPage === 'dashboard' ? 'aria-current="page"' : '' ?>
         >
@@ -64,7 +75,7 @@ $isActive = static function (string $page) use ($currentPage): string {
         </span>
 
         <a
-            href="index.php?page=documents"
+            href="<?= $documentsUrl ?>"
             class="sidebar-link <?= $isActive('documents') ?>"
             <?= $currentPage === 'documents' ? 'aria-current="page"' : '' ?>
         >
@@ -78,7 +89,7 @@ $isActive = static function (string $page) use ($currentPage): string {
         <?php if ($isAdmin): ?>
 
             <a
-                href="index.php?page=users"
+                href="<?= $usersUrl ?>"
                 class="sidebar-link <?= $isActive('users') ?>"
                 <?= $currentPage === 'users' ? 'aria-current="page"' : '' ?>
             >
@@ -94,7 +105,7 @@ $isActive = static function (string $page) use ($currentPage): string {
             </span>
 
             <a
-                href="index.php?page=administration"
+                href="<?= $administrationUrl ?>"
                 class="sidebar-link <?= $isActive('administration') ?>"
                 <?= $currentPage === 'administration' ? 'aria-current="page"' : '' ?>
             >
@@ -145,10 +156,9 @@ $isActive = static function (string $page) use ($currentPage): string {
         </div>
 
         <!-- Cierre de sesión -->
-        <form action="index.php" method="POST">
+        <form action="<?= $logoutUrl ?>" method="POST">
 
-            <input type="hidden" name="action" value="logout">
-
+            <!-- Protección contra ataques CSRF -->
             <input
                 type="hidden"
                 name="csrf_token"

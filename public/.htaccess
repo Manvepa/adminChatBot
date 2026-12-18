@@ -1,0 +1,14 @@
+# Activar el motor de reescritura de Apache.
+RewriteEngine On
+
+# Establecer el directorio base de las rutas.
+RewriteBase /adminChatBot/public/
+
+# Si la solicitud apunta a un archivo o directorio existente,
+# Apache lo sirve directamente.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Las demás solicitudes se envían al front controller.
+RewriteRule ^ index.php [QSA,L]

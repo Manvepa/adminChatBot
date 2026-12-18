@@ -6,18 +6,31 @@ declare(strict_types=1);
 |--------------------------------------------------------------------------
 | Vista de inicio de sesión
 |--------------------------------------------------------------------------
-| Esta vista presenta el formulario de autenticación.
-| La validación de credenciales se realizará posteriormente desde
-| el controlador utilizando AuthService y FastAPI.
+| Presenta el formulario de autenticación.
+| El procesamiento de las credenciales corresponde al AuthController,
+| que utiliza AuthService para comunicarse con FastAPI.
 */
 
+// Inicializar el mensaje de error.
 $errorMessage = $errorMessage ?? '';
+
+// Obtener la ruta base de la aplicación.
+$basePath = rtrim((string) config('app.base_path', ''), '/');
+
+// Construir la dirección del formulario.
+$loginUrl = $basePath . '/login';
+
+// Escapar la URL antes de utilizarla en HTML.
+$loginUrl = htmlspecialchars(
+    $loginUrl,
+    ENT_QUOTES,
+    'UTF-8'
+);
 ?>
 
 <div class="login-page">
 
     <div class="login-card">
-
 
         <div class="login-brand">
 
@@ -32,14 +45,18 @@ $errorMessage = $errorMessage ?? '';
 
             </div>
 
-            <button type="button" class="btn btn-secondary login-theme-toggle" data-theme-toggle
-                aria-label="Cambiar tema" aria-pressed="false">
+            <button
+                type="button"
+                class="btn btn-secondary login-theme-toggle"
+                data-theme-toggle
+                aria-label="Cambiar tema"
+                aria-pressed="false"
+            >
                 <span data-theme-icon aria-hidden="true">☾</span>
                 <span class="login-theme-label">Tema</span>
             </button>
 
         </div>
-
 
         <div class="login-content">
 
@@ -50,43 +67,85 @@ $errorMessage = $errorMessage ?? '';
             </p>
 
             <?php if ($errorMessage !== ''): ?>
+
                 <div class="alert alert-danger" role="alert">
-                    <?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?>
+                    <?= htmlspecialchars(
+                        $errorMessage,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
                 </div>
+
             <?php endif; ?>
 
-            <form action="index.php" method="POST">
+            <!-- Formulario de autenticación -->
+            <form action="<?= $loginUrl ?>" method="POST">
 
-                <input type="hidden" name="action" value="login">
-
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <!-- Protección contra ataques CSRF -->
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= htmlspecialchars(
+                        $csrfToken,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>"
+                >
 
                 <div class="form-group">
+
                     <label for="username" class="form-label">
                         Nombre de usuario
                     </label>
 
-                    <input type="text" id="username" name="username" class="form-control"
-                        placeholder="Ingresa tu usuario" autocomplete="username" maxlength="64" required>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="form-control"
+                        placeholder="Ingresa tu usuario"
+                        autocomplete="username"
+                        maxlength="64"
+                        required
+                    >
+
                 </div>
 
                 <div class="form-group">
+
                     <label for="password" class="form-label">
                         Contraseña
                     </label>
 
                     <div class="login-password-wrapper">
-                        <input type="password" id="password" name="password" class="form-control"
-                            placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
 
-                        <button type="button" class="login-password-toggle" id="togglePassword"
-                            aria-label="Mostrar contraseña">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="form-control"
+                            placeholder="Ingresa tu contraseña"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="login-password-toggle"
+                            id="togglePassword"
+                            aria-label="Mostrar contraseña"
+                        >
                             Mostrar
                         </button>
+
                     </div>
+
                 </div>
 
-                <button type="submit" class="btn btn-primary login-submit">
+                <button
+                    type="submit"
+                    class="btn btn-primary login-submit"
+                >
                     Iniciar sesión
                 </button>
 
@@ -95,8 +154,11 @@ $errorMessage = $errorMessage ?? '';
         </div>
 
         <div class="login-footer">
+
             <p>Panel Administrativo Chatbot con IA</p>
+
             <small>Sistema de diseño institucional</small>
+
         </div>
 
     </div>
@@ -104,10 +166,15 @@ $errorMessage = $errorMessage ?? '';
 </div>
 
 <script>
+    // Inicializar la funcionalidad para mostrar u ocultar la contraseña.
     document.addEventListener('DOMContentLoaded', function () {
 
         const passwordInput = document.getElementById('password');
         const toggleButton = document.getElementById('togglePassword');
+
+        if (!passwordInput || !toggleButton) {
+            return;
+        }
 
         toggleButton.addEventListener('click', function () {
 

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Core\SessionManager;
+
 /**
  * Servicio central de autenticación y autorización.
  *
@@ -32,46 +34,11 @@ final class AuthService
     private const ALLOWED_ROLES = ['admin', 'uploader'];
 
     /**
-     * Inicializa una sesión PHP con parámetros de seguridad.
-     *
-     * PHP mantiene bloqueada la sesión durante su utilización.
-     * Esto permite coordinar las renovaciones simultáneas
-     * realizadas desde una misma sesión.
+     * Inicializa una sesión PHP mediante el administrador centralizado.
      */
     private static function startSession(): void
     {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            return;
-        }
-
-        if (session_status() !== PHP_SESSION_NONE || headers_sent()) {
-            throw new RuntimeException(
-                'No fue posible iniciar la sesión.'
-            );
-        }
-
-        // Impide utilizar identificadores de sesión proporcionados por URL.
-        ini_set('session.use_only_cookies', '1');
-        ini_set('session.use_strict_mode', '1');
-        ini_set('session.use_trans_sid', '0');
-
-        $isHttps = isset($_SERVER['HTTPS'])
-            && $_SERVER['HTTPS'] !== ''
-            && strtolower((string) $_SERVER['HTTPS']) !== 'off';
-
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'secure' => $isHttps,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-
-        if (!session_start()) {
-            throw new RuntimeException(
-                'No fue posible iniciar la sesión.'
-            );
-        }
+        SessionManager::start();
     }
 
     /**
@@ -124,8 +91,13 @@ final class AuthService
                 );
             }
 
-            // Evita la fijación del identificador de sesión.
-            if (!session_regenerate_id(true)) {
+            // Regenera el identificador para evitar la fijación de sesión.
+            try {
+                SessionManager::regenerate();
+            } catch (Throwable $exception) {
+
+                // Si no se puede establecer la sesión local,
+                // intenta revocar los tokens obtenidos del backend.
                 self::revokeRefreshToken(
                     $tokens['refresh_token']
                 );
@@ -201,10 +173,10 @@ final class AuthService
         if (
             !is_array($user)
             || !isset(
-            $user['id'],
-            $user['username'],
-            $user['role']
-        )
+                $user['id'],
+                $user['username'],
+                $user['role']
+            )
             || !in_array(
                 $user['role'],
                 self::ALLOWED_ROLES,
@@ -467,7 +439,8 @@ final class AuthService
     private static function authenticatedRequest(
         string $method,
         string $endpoint,
-        ?array $data = null
+        ?array $data = null,
+        bool $multipart = false
     ): array {
 
         if (!self::hasSessionTokens()) {
@@ -491,7 +464,8 @@ final class AuthService
         $response = self::sendRequest(
             $method,
             $endpoint,
-            $data
+            $data,
+            $multipart
         );
 
         // Si la solicitud fue exitosa, devolver los datos recibidos.
@@ -504,7 +478,7 @@ final class AuthService
         }
 
         // Si el backend respondió con un error diferente de 401,
-// devolver el mensaje correspondiente.
+        // devolver el mensaje correspondiente.
         if ($response['status'] !== 401) {
             return self::errorResult($response);
         }
@@ -520,7 +494,8 @@ final class AuthService
         $response = self::sendRequest(
             $method,
             $endpoint,
-            $data
+            $data,
+            $multipart
         );
 
         if ($response['status'] === 401) {
@@ -531,12 +506,43 @@ final class AuthService
     }
 
     /**
-     * Envía una petición utilizando el access token vigente.
+     * Ejecuta solicitudes autenticadas para los demás servicios
+     * del panel administrativo.
+     *
+     * Centraliza la autenticación, renovación de tokens y reintentos.
+     *
+     * @param string $method Método HTTP.
+     * @param string $endpoint Endpoint de FastAPI.
+     * @param array|null $data Datos JSON o campos multipart.
+     * @param bool $multipart Indica si se envía multipart/form-data.
+     */
+    public static function requestAuthenticated(
+        string $method,
+        string $endpoint,
+        ?array $data = null,
+        bool $multipart = false
+    ): array {
+
+        self::startSession();
+
+        return self::authenticatedRequest(
+            $method,
+            $endpoint,
+            $data,
+            $multipart
+        );
+    }
+
+    /**
+     * Envía una solicitud utilizando el access token vigente.
+     *
+     * Permite solicitudes JSON y multipart/form-data.
      */
     private static function sendRequest(
         string $method,
         string $endpoint,
-        ?array $data = null
+        ?array $data = null,
+        bool $multipart = false
     ): array {
 
         $token = $_SESSION['auth']['access_token'];
@@ -545,7 +551,8 @@ final class AuthService
             $method,
             $endpoint,
             $data,
-            $token
+            $token,
+            $multipart
         );
     }
 
@@ -571,10 +578,10 @@ final class AuthService
 
         return is_array($tokens)
             && isset(
-            $tokens['access_token'],
-            $tokens['refresh_token'],
-            $tokens['expires_in']
-        )
+                $tokens['access_token'],
+                $tokens['refresh_token'],
+                $tokens['expires_in']
+            )
             && is_string($tokens['access_token'])
             && $tokens['access_token'] !== ''
             && is_string($tokens['refresh_token'])
@@ -608,29 +615,12 @@ final class AuthService
 
     /**
      * Destruye la sesión local y expira su cookie.
+     *
+     * La destrucción está centralizada en SessionManager.
      */
     private static function destroyLocalSession(): void
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            return;
-        }
-
-        $_SESSION = [];
-
-        $cookie = session_get_cookie_params();
-
-        if (ini_get('session.use_cookies')) {
-            setcookie(session_name(), '', [
-                'expires' => time() - 42000,
-                'path' => $cookie['path'],
-                'domain' => $cookie['domain'],
-                'secure' => $cookie['secure'],
-                'httponly' => $cookie['httponly'],
-                'samesite' => $cookie['samesite'] ?? 'Lax',
-            ]);
-        }
-
-        session_destroy();
+        SessionManager::destroy();
     }
 
     /**
@@ -648,8 +638,10 @@ final class AuthService
             403 => 'No tienes permisos para realizar esta operación.',
             404 => 'El recurso solicitado no existe.',
             409 => 'No se pudo completar la operación por un conflicto.',
+            413 => 'El archivo supera el tamaño máximo permitido.',
             422 => 'Los datos enviados no cumplen las validaciones.',
             429 => 'Demasiados intentos. Inténtalo más tarde.',
+            500 => 'El servidor encontró un error al procesar la solicitud.',
         ];
 
         return [

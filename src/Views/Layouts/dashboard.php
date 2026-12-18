@@ -18,8 +18,49 @@ declare(strict_types=1);
 | $pageContent
 */
 
+// Inicializar las variables del layout.
 $currentPage = $currentPage ?? 'dashboard';
 $pageContent = $pageContent ?? '';
+
+// Obtener la ruta base de los recursos estáticos.
+$assetsPath = rtrim((string) config('app.assets_path', ''), '/');
+
+// Construir las URL de los recursos.
+$variablesCssUrl = htmlspecialchars(
+    $assetsPath . '/css/variables.css',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$globalCssUrl = htmlspecialchars(
+    $assetsPath . '/css/global.css',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$componentsCssUrl = htmlspecialchars(
+    $assetsPath . '/css/components.css',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$layoutCssUrl = htmlspecialchars(
+    $assetsPath . '/css/layout.css',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$themeJsUrl = htmlspecialchars(
+    $assetsPath . '/js/theme.js',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$dashboardJsUrl = htmlspecialchars(
+    $assetsPath . '/js/dashboard.js',
+    ENT_QUOTES,
+    'UTF-8'
+);
 
 ?>
 <!DOCTYPE html>
@@ -59,10 +100,10 @@ $pageContent = $pageContent ?? '';
     </script>
 
     <!-- Estilos globales. -->
-    <link rel="stylesheet" href="../assets/css/variables.css">
-    <link rel="stylesheet" href="../assets/css/global.css">
-    <link rel="stylesheet" href="../assets/css/components.css">
-    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="<?= $variablesCssUrl ?>">
+    <link rel="stylesheet" href="<?= $globalCssUrl ?>">
+    <link rel="stylesheet" href="<?= $componentsCssUrl ?>">
+    <link rel="stylesheet" href="<?= $layoutCssUrl ?>">
 
 </head>
 
@@ -94,13 +135,13 @@ $pageContent = $pageContent ?? '';
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- Gestor de temas. -->
-    <script src="../assets/js/theme.js" defer></script>
+    <script src="<?= $themeJsUrl ?>" defer></script>
 
     <!-- Biblioteca de iconos Lucide. -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- Comportamiento de navegación móvil. -->
-    <script src="../assets/js/dashboard.js" defer></script>
+    <script src="<?= $dashboardJsUrl ?>" defer></script>
 
 </body>
 

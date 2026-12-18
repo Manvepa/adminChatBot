@@ -18,6 +18,22 @@ $isAdmin = $role === 'admin';
 // Preparar el nombre del rol para mostrarlo.
 $roleLabel = $isAdmin ? 'Administrador' : 'Cargador';
 
+// Obtener la ruta base de la aplicación.
+$basePath = rtrim((string) config('app.base_path', ''), '/');
+
+// Construir las URL de los módulos.
+$documentsUrl = htmlspecialchars(
+    $basePath . '/documents',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$usersUrl = htmlspecialchars(
+    $basePath . '/users',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
 // Escapar los textos antes de mostrarlos en HTML.
 $escape = static function ($value): string {
     return htmlspecialchars(
@@ -197,7 +213,7 @@ $escape = static function ($value): string {
 
             <!-- Disponible para ambos roles -->
             <a
-                href="index.php?page=documents"
+                href="<?= $documentsUrl ?>"
                 class="quick-access-card"
             >
 
@@ -226,7 +242,7 @@ $escape = static function ($value): string {
             <?php if ($isAdmin): ?>
 
                 <a
-                    href="index.php?page=users"
+                    href="<?= $usersUrl ?>"
                     class="quick-access-card"
                 >
 
