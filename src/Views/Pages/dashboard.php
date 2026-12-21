@@ -104,7 +104,9 @@ $escape = static function ($value): string {
                         Documentos registrados
                     </span>
 
-                    <strong class="stat-value">--</strong>
+                    <strong class="stat-value">
+                        <?= $totalDocuments !== null ? $escape($totalDocuments) : '--' ?>
+                    </strong>
 
                     <span class="stat-description">
                         Total de documentos disponibles
@@ -129,7 +131,9 @@ $escape = static function ($value): string {
                             Usuarios registrados
                         </span>
 
-                        <strong class="stat-value">--</strong>
+                        <strong class="stat-value">
+                            <?= $totalUsers !== null ? $escape($totalUsers) : '--' ?>
+                        </strong>
 
                         <span class="stat-description">
                             Total de usuarios del sistema
@@ -212,10 +216,7 @@ $escape = static function ($value): string {
         <div class="dashboard-quick-access">
 
             <!-- Disponible para ambos roles -->
-            <a
-                href="<?= $documentsUrl ?>"
-                class="quick-access-card"
-            >
+            <a href="<?= $documentsUrl ?>" class="quick-access-card">
 
                 <div class="quick-access-icon">
                     <i data-lucide="file-text"></i>
@@ -231,20 +232,14 @@ $escape = static function ($value): string {
 
                 </div>
 
-                <i
-                    data-lucide="arrow-up-right"
-                    class="quick-access-arrow"
-                ></i>
+                <i data-lucide="arrow-up-right" class="quick-access-arrow"></i>
 
             </a>
 
             <!-- Exclusivo para administradores -->
             <?php if ($isAdmin): ?>
 
-                <a
-                    href="<?= $usersUrl ?>"
-                    class="quick-access-card"
-                >
+                <a href="<?= $usersUrl ?>" class="quick-access-card">
 
                     <div class="quick-access-icon">
                         <i data-lucide="user-round-cog"></i>
@@ -260,10 +255,7 @@ $escape = static function ($value): string {
 
                     </div>
 
-                    <i
-                        data-lucide="arrow-up-right"
-                        class="quick-access-arrow"
-                    ></i>
+                    <i data-lucide="arrow-up-right" class="quick-access-arrow"></i>
 
                 </a>
 

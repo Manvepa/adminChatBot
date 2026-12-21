@@ -9,6 +9,8 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Controllers\DocumentController;
+use App\Controllers\UserController;
+use App\Controllers\ChatController;
 
 /*
 |--------------------------------------------------------------------------
@@ -30,6 +32,8 @@ $router = new Router();
 $authController = new AuthController();
 $dashboardController = new DashboardController();
 $documentController = new DocumentController();
+$userController = new UserController();
+$chatController = new ChatController();
 
 // Instanciar los middleware de seguridad.
 $authMiddleware = new AuthMiddleware();
@@ -115,8 +119,8 @@ $router->get('/documents', function () use ($documentController): void {
 }, [$requireAuth]);
 
 // Subir un documento.
-$router->post('/documents/upload', function (): void {
-    // Pendiente: DocumentController::upload()
+$router->post('/documents/upload', function () use ($documentController): void {
+    $documentController->upload();
 }, [$requireAuth, $validateCsrf]);
 
 // Consultar el detalle de un documento.
@@ -124,10 +128,12 @@ $router->get('/documents/view', function (): void {
     // Pendiente: DocumentController::view()
 }, [$requireAuth]);
 
-// Eliminar un documento.
-$router->post('/documents/delete', function (): void {
-    // Pendiente: DocumentController::delete()
-}, [$requireAuth, $validateCsrf]);
+
+// Eliminar un documento: exclusivamente administradores.
+$router->post('/documents/delete', function () use ($documentController): void {
+    $documentController->delete();
+}, [$requireAuth, $requireAdmin, $validateCsrf]);
+
 
 /*
 |--------------------------------------------------------------------------
@@ -136,9 +142,35 @@ $router->post('/documents/delete', function (): void {
 */
 
 // Listar usuarios: exclusivamente administradores.
-$router->get('/users', function (): void {
-    // Pendiente: UserController::index()
+$router->get('/users', function () use ($userController): void {
+    $userController->index();
 }, [$requireAuth, $requireAdmin]);
+
+// Crear usuarios: exclusivamente administradores.
+$router->post('/users/create', function () use ($userController): void {
+    $userController->store();
+}, [$requireAuth, $requireAdmin, $validateCsrf]);
+
+// Activar o desactivar usuarios: exclusivamente administradores.
+$router->post('/users/toggle-active', function () use ($userController): void {
+    $userController->toggleActive();
+}, [$requireAuth, $requireAdmin, $validateCsrf]);
+
+/*
+|--------------------------------------------------------------------------
+| Consulta de conversaciones (Chat)
+|--------------------------------------------------------------------------
+*/
+
+// Listar conversaciones: administradores y usuarios uploader.
+$router->get('/chat', function () use ($chatController): void {
+    $chatController->index();
+}, [$requireAuth]);
+
+// Consultar mensajes de una conversación específica.
+$router->get('/chat/messages', function () use ($chatController): void {
+    $chatController->messages();
+}, [$requireAuth]);
 
 /*
 |--------------------------------------------------------------------------
@@ -147,8 +179,8 @@ $router->get('/users', function (): void {
 */
 
 // Mostrar configuración administrativa.
-$router->get('/administration', function (): void {
-    // Pendiente: AdministrationController::index()
-}, [$requireAuth, $requireAdmin]);
+// $router->get('/administration', function (): void {
+//     // Pendiente: AdministrationController::index()
+// }, [$requireAuth, $requireAdmin]);
 
 return $router;

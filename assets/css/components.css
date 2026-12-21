@@ -515,3 +515,76 @@ textarea:disabled {
     }
 }
 
+
+/*
+|--------------------------------------------------------------------------
+| CHAT — HISTORIAL DE CONVERSACIONES
+|--------------------------------------------------------------------------
+| Estilos para visualizar los mensajes de una conversación.
+| Compatible con tema claro, oscuro y pantallas pequeñas.
+*/
+
+/* Contenedor general del historial */
+.conversation-history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    width: 100%;
+}
+
+/* Estilo base de cada mensaje */
+.conversation-message {
+    width: 100%;
+    max-width: 85%;
+    padding: var(--spacing-4);
+
+    border: var(--border-width) solid var(--border-primary);
+    border-radius: var(--radius-lg);
+
+    background-color: var(--surface-secondary);
+}
+
+/* Mensajes enviados por el usuario */
+.conversation-message-user {
+    align-self: flex-end;
+    border-left: 4px solid var(--color-primary);
+}
+
+/* Respuestas del chatbot */
+.conversation-message-assistant {
+    align-self: flex-start;
+    border-left: 4px solid var(--status-success-text);
+}
+
+/* Encabezado del mensaje */
+.conversation-message-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+    margin-bottom: var(--spacing-3);
+
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* Contenido del mensaje */
+.conversation-message-content {
+    color: var(--text-primary);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-normal);
+    overflow-wrap: anywhere;
+}
+
+/* Adaptación para dispositivos pequeños */
+@media (max-width: 576px) {
+    .conversation-message {
+        max-width: 100%;
+    }
+
+    .conversation-message-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

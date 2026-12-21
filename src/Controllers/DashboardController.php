@@ -33,6 +33,52 @@ final class DashboardController
         // Obtener la información del usuario autenticado.
         $user = $result['user'];
 
+        // Consultar el total de documentos registrados mediante FastAPI.
+        $totalDocuments = null;
+
+        try {
+            $documentsResult = \DocumentService::getDocuments([
+                'limit' => 1,
+                'offset' => 0,
+            ]);
+
+            // Obtener el total únicamente si la consulta fue exitosa.
+            if (
+                $documentsResult['success'] &&
+                isset($documentsResult['data']['total']) &&
+                is_numeric($documentsResult['data']['total'])
+            ) {
+                $totalDocuments = (int) $documentsResult['data']['total'];
+            }
+        } catch (\Throwable $exception) {
+            // Mantener disponible el Dashboard si falla la consulta.
+            $totalDocuments = null;
+        }
+
+        // Consultar el total de usuarios registrados, únicamente para administradores.
+        $totalUsers = null;
+
+        if ($user['role'] === 'admin') {
+            try {
+                $usersResult = \AuthService::requestAuthenticated(
+                    'GET',
+                    '/auth/users?limit=1&offset=0'
+                );
+
+                // Obtener el total únicamente si la consulta fue exitosa.
+                if (
+                    $usersResult['success'] &&
+                    isset($usersResult['data']['total']) &&
+                    is_numeric($usersResult['data']['total'])
+                ) {
+                    $totalUsers = (int) $usersResult['data']['total'];
+                }
+            } catch (\Throwable $exception) {
+                // Mantener disponible el Dashboard si falla la consulta.
+                $totalUsers = null;
+            }
+        }
+
         // Identificar la página que se está mostrando.
         $currentPage = 'dashboard';
 

@@ -15,6 +15,15 @@ declare(strict_types=1);
 | $errorMessage
 */
 
+// Determinar si el usuario autenticado es administrador.
+$isAdmin = ($user['role'] ?? '') === 'admin';
+
+// Recuperar el mensaje temporal de una operación anterior.
+$flashMessage = $_SESSION['document_flash'] ?? null;
+
+// Eliminar el mensaje de la sesión después de recuperarlo.
+unset($_SESSION['document_flash']);
+
 // Escapar los valores antes de mostrarlos en HTML.
 $escape = static function ($value): string {
     return htmlspecialchars(
@@ -104,6 +113,75 @@ $formatDate = static function (?string $date): string {
 
     </section>
 
+
+    <!-- Formulario para cargar documentos -->
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <div>
+                <h3>Cargar documento</h3>
+
+                <p>
+                    Selecciona un documento para incorporarlo a la
+                    base de conocimiento del chatbot.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+
+                <form method="POST" action="<?= $escape(
+                    rtrim((string) config('app.base_path', ''), '/') . '/documents/upload'
+                ) ?>" enctype="multipart/form-data">
+
+                    <!-- Token de protección CSRF. -->
+                    <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+
+                    <div class="form-group">
+
+                        <label for="source_label">
+                            Nombre o descripción del documento
+                        </label>
+
+                        <input type="text" id="source_label" name="source_label" class="form-control" maxlength="100"
+                            placeholder="Ej. Manual de procedimientos" required>
+
+                        <small class="text-secondary">
+                            Utiliza un nombre que permita identificar
+                            fácilmente el contenido del documento.
+                        </small>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="document_file">
+                            Seleccionar archivo
+                        </label>
+
+                        <input type="file" id="document_file" name="file" class="form-control"
+                            accept=".txt,.md,.pdf,.docx" required>
+
+                        <small class="text-secondary">
+                            Formatos permitidos: TXT, MD, PDF y DOCX.
+                            Tamaño máximo: 50 MB.
+                        </small>
+
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="upload"></i>
+                        Subir documento
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+
+    </section>
+
     <!-- Listado de documentos -->
     <section class="dashboard-section">
 
@@ -118,6 +196,33 @@ $formatDate = static function (?string $date): string {
             </div>
 
         </div>
+
+
+        <?php if (is_array($flashMessage)): ?>
+
+            <?php
+            $flashType = $flashMessage['type'] ?? 'error';
+            $flashText = $flashMessage['message'] ?? '';
+
+            $alertClass = $flashType === 'success'
+                ? 'alert-success'
+                : 'alert-danger';
+
+            $alertIcon = $flashType === 'success'
+                ? 'check-circle'
+                : 'alert-circle';
+            ?>
+
+            <div class="alert <?= $escape($alertClass) ?>" role="alert">
+
+                <i data-lucide="<?= $escape($alertIcon) ?>"></i>
+
+                <?= $escape($flashText) ?>
+
+            </div>
+
+        <?php endif; ?>
+
 
         <?php if ($errorMessage !== ''): ?>
 
@@ -162,6 +267,9 @@ $formatDate = static function (?string $date): string {
                             <th>Tamaño</th>
                             <th>Fragmentos</th>
                             <th>Fecha de registro</th>
+                            <?php if ($isAdmin): ?>
+                                <th>Acciones</th>
+                            <?php endif; ?>
                         </tr>
 
                     </thead>
@@ -185,8 +293,8 @@ $formatDate = static function (?string $date): string {
                                     <strong>
                                         <?= $escape(
                                             $sourceLabel !== ''
-                                                ? $sourceLabel
-                                                : $filename
+                                            ? $sourceLabel
+                                            : $filename
                                         ) ?>
                                     </strong>
 
@@ -225,6 +333,32 @@ $formatDate = static function (?string $date): string {
                                         )
                                     ) ?>
                                 </td>
+
+
+                                <?php if ($isAdmin): ?>
+
+                                    <td>
+                                        <form method="POST" action="<?= $escape(
+                                            rtrim((string) config('app.base_path', ''), '/') . '/documents/delete'
+                                        ) ?>"
+                                            onsubmit="return confirm('¿Estás seguro de que deseas eliminar este documento? Esta acción no se puede deshacer.');">
+
+                                            <!-- Token de protección CSRF. -->
+                                            <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+
+                                            <!-- Identificador del documento que se eliminará. -->
+                                            <input type="hidden" name="document_id"
+                                                value="<?= $escape($document['document_id'] ?? '') ?>">
+
+                                            <button type="submit" class="btn btn-danger" title="Eliminar documento"
+                                                aria-label="Eliminar documento">
+                                                <i data-lucide="trash-2"></i>
+                                            </button>
+
+                                        </form>
+                                    </td>
+
+                                <?php endif; ?>
 
                             </tr>
 
