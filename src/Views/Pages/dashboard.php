@@ -158,10 +158,16 @@ $escape = static function ($value): string {
                         Estado del chatbot
                     </span>
 
-                    <strong class="stat-value">--</strong>
+                    <strong class="stat-value">
+                        <?= ($chatbotStatus ?? 'unavailable') === 'active'
+                            ? 'Activo'
+                            : 'No disponible' ?>
+                    </strong>
 
                     <span class="stat-description">
-                        Estado de conexión pendiente de consultar
+                        <?= ($chatbotStatus ?? 'unavailable') === 'active'
+                            ? 'El chatbot está funcionando correctamente'
+                            : 'El chatbot no está disponible actualmente' ?>
                     </span>
 
                 </div>

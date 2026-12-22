@@ -33,6 +33,28 @@ final class DashboardController
         // Obtener la información del usuario autenticado.
         $user = $result['user'];
 
+        // Consultar el estado general del chatbot mediante FastAPI.
+        $chatbotStatus = 'unavailable';
+
+        try {
+            $healthResult = \AuthService::requestAuthenticated(
+                'GET',
+                '/health'
+            );
+
+            // Verificar que el sistema y el chatbot estén operativos.
+            if (
+                $healthResult['success'] &&
+                ($healthResult['data']['status'] ?? null) === 'ok' &&
+                ($healthResult['data']['chatbot']['status'] ?? null) === 'ready'
+            ) {
+                $chatbotStatus = 'active';
+            }
+        } catch (\Throwable $exception) {
+            // Evitar que un fallo del servicio afecte la carga del Dashboard.
+            $chatbotStatus = 'unavailable';
+        }
+
         // Consultar el total de documentos registrados mediante FastAPI.
         $totalDocuments = null;
 

@@ -16,6 +16,7 @@ require_once __DIR__ . '/../src/Services/AuthService.php';
 require_once __DIR__ . '/../src/Services/DocumentService.php';
 require_once __DIR__ . '/../src/Services/UserService.php';
 require_once __DIR__ . '/../src/Services/ChatService.php';
+require_once __DIR__ . '/../src/Services/HealthService.php';
 
 /*
 |--------------------------------------------------------------------------

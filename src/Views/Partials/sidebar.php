@@ -22,6 +22,7 @@ $basePath = rtrim((string) config('app.base_path', ''), '/');
 $dashboardUrl = htmlspecialchars($basePath . '/', ENT_QUOTES, 'UTF-8');
 $documentsUrl = htmlspecialchars($basePath . '/documents', ENT_QUOTES, 'UTF-8');
 $chatUrl = htmlspecialchars($basePath . '/chat', ENT_QUOTES, 'UTF-8');
+$healthUrl = htmlspecialchars($basePath . '/health', ENT_QUOTES, 'UTF-8');
 $usersUrl = htmlspecialchars($basePath . '/users', ENT_QUOTES, 'UTF-8');
 $logoutUrl = htmlspecialchars($basePath . '/logout', ENT_QUOTES, 'UTF-8');
 
@@ -97,6 +98,19 @@ $isActive = static function (string $page) use ($currentPage): string {
             </span>
 
             <span>Chat</span>
+        </a>
+
+                <!-- Estado del sistema disponible para administradores y uploaders -->
+        <a
+            href="<?= $healthUrl ?>"
+            class="sidebar-link <?= $isActive('health') ?>"
+            <?= $currentPage === 'health' ? 'aria-current="page"' : '' ?>
+        >
+            <span class="sidebar-icon" aria-hidden="true">
+                <i data-lucide="activity"></i>
+            </span>
+
+            <span>Estado del sistema</span>
         </a>
 
         <?php if ($isAdmin): ?>

@@ -11,6 +11,7 @@ use App\Middleware\CsrfMiddleware;
 use App\Controllers\DocumentController;
 use App\Controllers\UserController;
 use App\Controllers\ChatController;
+use App\Controllers\HealthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +35,7 @@ $dashboardController = new DashboardController();
 $documentController = new DocumentController();
 $userController = new UserController();
 $chatController = new ChatController();
+$healthController = new HealthController();
 
 // Instanciar los middleware de seguridad.
 $authMiddleware = new AuthMiddleware();
@@ -170,6 +172,18 @@ $router->get('/chat', function () use ($chatController): void {
 // Consultar mensajes de una conversación específica.
 $router->get('/chat/messages', function () use ($chatController): void {
     $chatController->messages();
+}, [$requireAuth]);
+
+/*
+|--------------------------------------------------------------------------
+| Estado del sistema
+|--------------------------------------------------------------------------
+*/
+
+// Consultar el estado de los componentes del sistema:
+// administradores y usuarios uploader.
+$router->get('/health', function () use ($healthController): void {
+    $healthController->index();
 }, [$requireAuth]);
 
 /*
