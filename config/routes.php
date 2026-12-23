@@ -12,6 +12,7 @@ use App\Controllers\DocumentController;
 use App\Controllers\UserController;
 use App\Controllers\ChatController;
 use App\Controllers\HealthController;
+use App\Controllers\AuditController;
 
 /*
 |--------------------------------------------------------------------------
@@ -36,6 +37,7 @@ $documentController = new DocumentController();
 $userController = new UserController();
 $chatController = new ChatController();
 $healthController = new HealthController();
+$auditController = new AuditController();
 
 // Instanciar los middleware de seguridad.
 $authMiddleware = new AuthMiddleware();
@@ -188,13 +190,13 @@ $router->get('/health', function () use ($healthController): void {
 
 /*
 |--------------------------------------------------------------------------
-| Administración
+| Auditoría del sistema
 |--------------------------------------------------------------------------
 */
 
-// Mostrar configuración administrativa.
-// $router->get('/administration', function (): void {
-//     // Pendiente: AdministrationController::index()
-// }, [$requireAuth, $requireAdmin]);
+// Consultar eventos de auditoría: exclusivamente administradores.
+$router->get('/audit', function () use ($auditController): void {
+    $auditController->index();
+}, [$requireAuth, $requireAdmin]);
 
 return $router;

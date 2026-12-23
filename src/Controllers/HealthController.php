@@ -41,6 +41,14 @@ final class HealthController
         // Obtener la información del usuario.
         $user = $authResult['user'];
 
+        // Registrar la entrada al módulo Estado del sistema.
+        // Un fallo de auditoría no debe impedir cargar la página.
+        try {
+            \AuthService::recordNavigation('system_status');
+        } catch (\Throwable $exception) {
+            // Mantener disponible el módulo si falla la auditoría.
+        }
+
         // Obtener el token CSRF de la sesión PHP.
         $csrfToken = $_SESSION['csrf_token'] ?? '';
 

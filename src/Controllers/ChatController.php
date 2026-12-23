@@ -41,6 +41,14 @@ final class ChatController
         // Obtener la información del usuario.
         $user = $authResult['user'];
 
+        // Registrar la entrada del usuario al módulo Chat.
+        // Un fallo de auditoría no debe impedir cargar el módulo.
+        try {
+            \AuthService::recordNavigation('chat');
+        } catch (\Throwable $exception) {
+            // Mantener disponible el módulo si falla la auditoría.
+        }
+
         // Obtener el token CSRF de la sesión PHP.
         $csrfToken = $_SESSION['csrf_token'] ?? '';
 
@@ -133,6 +141,15 @@ final class ChatController
         if (!$messagesResult['success']) {
             $errorMessage = $messagesResult['data']['detail']
                 ?? 'No fue posible cargar los mensajes de la conversación.';
+        } else {
+            // Registrar la visualización de la conversación.
+            // No se envía el session_id ni el contenido de los mensajes.
+            // Un fallo de auditoría no debe impedir mostrar la conversación.
+            try {
+                \AuthService::recordConversationViewed();
+            } catch (\Throwable $exception) {
+                // Mantener disponible la conversación si falla la auditoría.
+            }
         }
 
         // Identificar la página que se está mostrando.

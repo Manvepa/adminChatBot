@@ -33,6 +33,14 @@ final class DashboardController
         // Obtener la información del usuario autenticado.
         $user = $result['user'];
 
+        // Registrar la entrada del usuario al Dashboard.
+        // Un fallo de auditoría no debe impedir cargar el módulo.
+        try {
+            \AuthService::recordNavigation('dashboard');
+        } catch (\Throwable $exception) {
+            // Mantener disponible el Dashboard si falla la auditoría.
+        }
+
         // Consultar el estado general del chatbot mediante FastAPI.
         $chatbotStatus = 'unavailable';
 

@@ -24,6 +24,7 @@ $documentsUrl = htmlspecialchars($basePath . '/documents', ENT_QUOTES, 'UTF-8');
 $chatUrl = htmlspecialchars($basePath . '/chat', ENT_QUOTES, 'UTF-8');
 $healthUrl = htmlspecialchars($basePath . '/health', ENT_QUOTES, 'UTF-8');
 $usersUrl = htmlspecialchars($basePath . '/users', ENT_QUOTES, 'UTF-8');
+$auditUrl = htmlspecialchars($basePath . '/audit', ENT_QUOTES, 'UTF-8');
 $logoutUrl = htmlspecialchars($basePath . '/logout', ENT_QUOTES, 'UTF-8');
 
 /*
@@ -71,10 +72,6 @@ $isActive = static function (string $page) use ($currentPage): string {
             <span>Dashboard</span>
         </a>
 
-        <span class="sidebar-section-title">
-            GESTIÓN
-        </span>
-
         <a
             href="<?= $documentsUrl ?>"
             class="sidebar-link <?= $isActive('documents') ?>"
@@ -100,7 +97,7 @@ $isActive = static function (string $page) use ($currentPage): string {
             <span>Chat</span>
         </a>
 
-                <!-- Estado del sistema disponible para administradores y uploaders -->
+        <!-- Estado del sistema disponible para administradores y uploaders -->
         <a
             href="<?= $healthUrl ?>"
             class="sidebar-link <?= $isActive('health') ?>"
@@ -115,6 +112,11 @@ $isActive = static function (string $page) use ($currentPage): string {
 
         <?php if ($isAdmin): ?>
 
+            <span class="sidebar-section-title">
+                ADMINISTRACIÓN
+            </span>
+
+            <!-- Gestión de usuarios -->
             <a
                 href="<?= $usersUrl ?>"
                 class="sidebar-link <?= $isActive('users') ?>"
@@ -125,6 +127,19 @@ $isActive = static function (string $page) use ($currentPage): string {
                 </span>
 
                 <span>Usuarios</span>
+            </a>
+
+            <!-- Consulta de auditoría -->
+            <a
+                href="<?= $auditUrl ?>"
+                class="sidebar-link <?= $isActive('audit') ?>"
+                <?= $currentPage === 'audit' ? 'aria-current="page"' : '' ?>
+            >
+                <span class="sidebar-icon" aria-hidden="true">
+                    <i data-lucide="clipboard-list"></i>
+                </span>
+
+                <span>Auditoría</span>
             </a>
 
         <?php endif; ?>

@@ -14,6 +14,7 @@ use App\Core\SessionManager;
  * - Renovar access_token y refresh_token.
  * - Crear usuarios administrativos.
  * - Activar y desactivar cuentas.
+ * - Registrar la navegación entre módulos.
  *
  * Los tokens se almacenan exclusivamente en la sesión
  * del servidor PHP.
@@ -173,10 +174,10 @@ final class AuthService
         if (
             !is_array($user)
             || !isset(
-                $user['id'],
-                $user['username'],
-                $user['role']
-            )
+            $user['id'],
+            $user['username'],
+            $user['role']
+        )
             || !in_array(
                 $user['role'],
                 self::ALLOWED_ROLES,
@@ -534,6 +535,59 @@ final class AuthService
     }
 
     /**
+     * Registra la entrada del usuario a un módulo del panel.
+     *
+     * FastAPI valida el usuario y registra el evento
+     * navigation.view en la tabla de auditoría.
+     *
+     * @param string $module Módulo al que ingresó el usuario.
+     */
+    public static function recordNavigation(string $module): array
+    {
+        self::startSession();
+
+        $allowedModules = [
+            'dashboard',
+            'documents',
+            'chat',
+            'system_status',
+            'users',
+            'audit',
+        ];
+
+        if (!in_array($module, $allowedModules, true)) {
+            return self::failure(
+                'El módulo de navegación no es válido.',
+                422
+            );
+        }
+
+        return self::authenticatedRequest(
+            'POST',
+            '/audit/navigation',
+            [
+                'module' => $module,
+            ]
+        );
+    }
+
+    /**
+     * Registra la visualización de una conversación.
+     *
+     * FastAPI identifica al usuario autenticado y registra
+     * chat.conversation.viewed sin almacenar el session_id.
+     */
+    public static function recordConversationViewed(): array
+    {
+        self::startSession();
+
+        return self::authenticatedRequest(
+            'POST',
+            '/audit/conversation-viewed'
+        );
+    }
+
+    /**
      * Envía una solicitud utilizando el access token vigente.
      *
      * Permite solicitudes JSON y multipart/form-data.
@@ -578,10 +632,10 @@ final class AuthService
 
         return is_array($tokens)
             && isset(
-                $tokens['access_token'],
-                $tokens['refresh_token'],
-                $tokens['expires_in']
-            )
+            $tokens['access_token'],
+            $tokens['refresh_token'],
+            $tokens['expires_in']
+        )
             && is_string($tokens['access_token'])
             && $tokens['access_token'] !== ''
             && is_string($tokens['refresh_token'])
