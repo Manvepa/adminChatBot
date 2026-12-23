@@ -34,6 +34,8 @@ $usersUrl = htmlspecialchars(
     'UTF-8'
 );
 
+
+
 // Escapar los textos antes de mostrarlos en HTML.
 $escape = static function ($value): string {
     return htmlspecialchars(
@@ -145,6 +147,7 @@ $escape = static function ($value): string {
 
             <?php endif; ?>
 
+
             <!-- Estado del chatbot -->
             <article class="stat-card">
 
@@ -179,35 +182,133 @@ $escape = static function ($value): string {
     </section>
 
     <!-- Actividad reciente -->
-    <section class="dashboard-section">
 
-        <div class="section-heading">
-            <div>
-                <h3>Actividad reciente</h3>
-                <p>
-                    Consulta los últimos eventos registrados en el sistema.
-                </p>
-            </div>
-        </div>
+    <!-- Actividad reciente: exclusiva para administradores -->
+    <?php if ($isAdmin): ?>
 
-        <div class="dashboard-activity">
+        <section class="dashboard-section">
 
-            <div class="activity-empty">
+            <div class="section-heading">
+                <div>
+                    <h3>Actividad reciente</h3>
+                    <p>
+                        Últimos 10 eventos registrados en el sistema.
+                    </p>
+                </div>
 
-                <i data-lucide="history"></i>
-
-                <h4>Actividad no disponible</h4>
-
-                <p>
-                    La consulta de eventos del sistema se habilitará
-                    cuando esté disponible el servicio correspondiente.
-                </p>
-
+                <a href="<?= $auditUrl ?>" class="quick-access-card">
+                    <span>Ver auditoría completa</span>
+                    <i data-lucide="arrow-up-right"></i>
+                </a>
             </div>
 
-        </div>
+            <div class="dashboard-activity">
 
-    </section>
+                <?php if (!empty($recentActivities)): ?>
+
+                    <div class="activity-table-wrapper">
+
+                        <table class="activity-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Fecha y hora</th>
+                                    <th>Usuario</th>
+                                    <th>Evento</th>
+                                    <th>Módulo</th>
+                                    <th>Resultado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <?php foreach ($recentActivities as $activity): ?>
+
+                                    <?php
+                                    // Preparar la fecha del evento.
+                                    $occurredAt = $activity['occurred_at'] ?? null;
+
+                                    $formattedDate = '--';
+
+                                    if ($occurredAt !== null) {
+                                        try {
+                                            $date = new DateTimeImmutable($occurredAt);
+
+                                            $formattedDate = $date->format('d/m/Y H:i:s');
+                                        } catch (Throwable $exception) {
+                                            $formattedDate = '--';
+                                        }
+                                    }
+
+                                    // Preparar la información del evento.
+                                    $activityUsername = $activity['actor_username'] ?? 'Sistema';
+                                    $eventType = $activity['event_type'] ?? '--';
+                                    $module = $activity['module'] ?? '--';
+                                    $result = $activity['result'] ?? '';
+
+                                    $resultLabel = $result === 'success'
+                                        ? 'Exitoso'
+                                        : 'Fallido';
+                                    ?>
+
+                                    <tr>
+
+                                        <td>
+                                            <?= $escape($formattedDate) ?>
+                                        </td>
+
+                                        <td>
+                                            <?= $escape($activityUsername) ?>
+                                        </td>
+
+                                        <td>
+                                            <?= $escape($eventType) ?>
+                                        </td>
+
+                                        <td>
+                                            <?= $escape($module) ?>
+                                        </td>
+
+                                        <td>
+                                            <span
+                                                class="activity-result <?= $result === 'success' ? 'activity-result-success' : 'activity-result-failure' ?>">
+                                                <?= $escape($resultLabel) ?>
+                                            </span>
+                                        </td>
+
+                                    </tr>
+
+                                <?php endforeach; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="activity-empty">
+
+                        <i data-lucide="history"></i>
+
+                        <h4>Actividad no disponible</h4>
+
+                        <p>
+                            No fue posible consultar los eventos de auditoría
+                            o todavía no existen actividades registradas.
+                        </p>
+
+                    </div>
+
+                <?php endif; ?>
+
+            </div>
+
+        </section>
+
+    <?php endif; ?>
+
 
     <!-- Accesos rápidos -->
     <section class="dashboard-section">

@@ -109,6 +109,31 @@ final class DashboardController
             }
         }
 
+        // Consultar las últimas 10 actividades de auditoría.
+        // Esta información está disponible exclusivamente para administradores.
+        $recentActivities = [];
+
+        if ($user['role'] === 'admin') {
+            try {
+                $auditResult = \AuthService::requestAuthenticated(
+                    'GET',
+                    '/audit/events?limit=10&offset=0'
+                );
+
+                // Obtener los eventos únicamente si la consulta fue exitosa.
+                if (
+                    $auditResult['success'] &&
+                    isset($auditResult['data']['items']) &&
+                    is_array($auditResult['data']['items'])
+                ) {
+                    $recentActivities = $auditResult['data']['items'];
+                }
+            } catch (\Throwable $exception) {
+                // Un fallo de auditoría no debe impedir cargar el Dashboard.
+                $recentActivities = [];
+            }
+        }
+
         // Identificar la página que se está mostrando.
         $currentPage = 'dashboard';
 

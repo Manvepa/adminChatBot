@@ -1026,19 +1026,21 @@ body {
 
 }
 
+
 /* ==========================================================
    ACTIVIDAD RECIENTE
    ========================================================== */
 
+/* Contenedor principal de la actividad. */
 .dashboard-activity {
+    width: 100%;
+    min-width: 0;
     min-height: 190px;
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
 
     box-sizing: border-box;
-    padding: 28px;
+    padding: 0;
 
     background: var(--surface-primary);
 
@@ -1046,8 +1048,92 @@ body {
     border-radius: var(--radius-lg);
 
     box-shadow: var(--shadow-sm);
+
+    overflow: hidden;
 }
 
+/* Permitir desplazamiento horizontal en pantallas pequeñas. */
+.activity-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Tabla de actividades. */
+.activity-table {
+    width: 100%;
+    min-width: 700px;
+
+    border-collapse: collapse;
+    text-align: left;
+}
+
+/* Encabezados. */
+.activity-table thead {
+    background: var(--bg-primary);
+}
+
+.activity-table th {
+    padding: 16px 20px;
+
+    color: var(--text-secondary);
+
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+
+    white-space: nowrap;
+
+    border-bottom: 1px solid var(--border-primary);
+}
+
+/* Celdas de información. */
+.activity-table td {
+    padding: 15px 20px;
+
+    color: var(--text-primary);
+
+    font-size: var(--font-size-sm);
+
+    border-bottom: 1px solid var(--border-primary);
+
+    white-space: nowrap;
+}
+
+/* Eliminar el borde de la última fila. */
+.activity-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Resaltar suavemente las filas al pasar el cursor. */
+.activity-table tbody tr:hover {
+    background: var(--surface-hover);
+}
+
+/* Etiquetas de resultado. */
+.activity-result {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 5px 10px;
+
+    border-radius: var(--radius-full);
+
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* Resultado exitoso. */
+.activity-result-success {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+}
+
+/* Resultado fallido. */
+.activity-result-failure {
+    background: rgba(220, 70, 70, 0.12);
+    color: #DC2626;
+}
+
+/* Mensaje cuando no hay actividades disponibles. */
 .activity-empty {
     max-width: 420px;
 
@@ -1055,6 +1141,9 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 10px;
+
+    margin: 0 auto;
+    padding: 40px 28px;
 
     text-align: center;
 }
@@ -1084,6 +1173,7 @@ body {
     font-size: var(--font-size-sm);
     line-height: 1.6;
 }
+
 
 /* ==========================================================
    ACCESOS RÁPIDOS
